@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ベタ焼きギャラリー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Sans+Thai:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+
+/* Layout: slim header + album chip rail, then an edge-to-edge contact-sheet grid; photos carry the colour, chrome stays cool and quiet */
+:root{
+  --bg:#f2f3f5; --panel:#ffffff; --cell:#e4e6eb; --fg:#191c23; --muted:#5f6573; --line:#d6d9e0;
+  --accent:#2f42a8; --accent-soft:#e2e6f8; --danger:#b3261e; --danger-soft:#fbe4e2;
+  --font-body:"Zen Kaku Gothic New","IBM Plex Sans Thai","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --shade:rgba(10,12,18,.94);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111318; --panel:#1b1e26; --cell:#22262f; --fg:#e8eaf0; --muted:#9aa1b1; --line:#2f3441;
+  --accent:#8f9dff; --accent-soft:#262c4d; --danger:#ff8a80; --danger-soft:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111318; --panel:#1b1e26; --cell:#22262f; --fg:#e8eaf0; --muted:#9aa1b1; --line:#2f3441;
+  --accent:#8f9dff; --accent-soft:#262c4d; --danger:#ff8a80; --danger-soft:#3d1f1d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.6}
+:lang(th) body, body:lang(th){font-family:"IBM Plex Sans Thai","Zen Kaku Gothic New",system-ui,sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding-block:20px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.titlebox{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 280px}
+.eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+h1,.h1in{font-size:clamp(22px,3vw,30px);font-weight:700;margin:0;letter-spacing:.01em;line-height:1.25;text-wrap:balance}
+.h1in{font-family:inherit;color:var(--fg);background:transparent;border:1px solid transparent;border-radius:6px;padding:0 4px;margin-left:-5px;width:100%;min-width:0}
+.h1in:hover{border-color:var(--line)} .h1in:focus{border-color:var(--accent);outline:none;background:var(--panel)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;border-radius:0;background:transparent;padding:5px 10px;font-size:12.5px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+button,.btn{font:inherit;font-size:13px;font-weight:500;border-radius:7px;padding:7px 13px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--fg);position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--accent)}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:200px;width:100%;height:100%}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:700}
+.primary:hover{filter:brightness(1.08)}
+.danger{color:var(--danger)} .danger:hover{border-color:var(--danger)}
+.dangerfill{background:var(--danger);border-color:var(--danger);color:var(--panel);font-weight:700}
+
+.rail{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;border-radius:999px;padding:6px 14px;font-size:13px}
+.chip .n{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip[aria-current="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.chip[aria-current="true"] .n{color:var(--bg);opacity:.7}
+
+.albumbar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+.albumbar .left{display:flex;align-items:baseline;gap:12px;min-width:0;flex:1 1 260px}
+.albumtitle{font-size:18px;font-weight:700;margin:0;min-width:0;overflow-wrap:anywhere}
+.atin{font:inherit;font-size:18px;font-weight:700;color:var(--fg);background:transparent;border:1px solid transparent;border-radius:6px;padding:0 4px;margin-left:-5px;min-width:0;flex:1}
+.atin:hover{border-color:var(--line)} .atin:focus{border-color:var(--accent);outline:none;background:var(--panel)}
+.count{font-family:var(--font-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.status{font-size:12.5px;color:var(--muted);min-height:1.3em;margin:0}
+.status.err{color:var(--danger)}
+.confirm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--danger-soft);color:var(--danger);border-radius:8px;padding:10px 12px;font-size:13px}
+
+.grid{--min:180px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--min),46%),1fr));gap:10px}
+.grid[data-size="s"]{--min:120px} .grid[data-size="l"]{--min:280px}
+.ph{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ph .frame{display:block;width:100%;aspect-ratio:1/1;background:var(--cell);border:0;padding:0;border-radius:3px;overflow:hidden;cursor:zoom-in}
+.ph img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .25s ease}
+.grid[data-fit="cover"] .ph img{object-fit:cover}
+.ph .frame:hover img{transform:scale(1.03)}
+.ph .name{font-family:var(--font-mono);font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid[data-names="off"] .ph .name{display:none}
+.ph .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.ph .acts button{padding:3px 9px;font-size:12px}
+.ph:hover .acts,.ph .acts:focus-within,.ph .acts:has(.armed),.ph.hid .acts{opacity:1}
+.ph.hid .frame{opacity:.35}
+.ph .badge{position:absolute;top:6px;left:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--fg);color:var(--bg)}
+.ph .del.armed{background:var(--danger);border-color:var(--danger);color:var(--panel)}
+@media (hover:none){.ph .acts{opacity:1}}
+
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--muted);background:var(--panel)}
+.drop.over,body.dragging .drop{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.drop .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.empty{padding:56px 16px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--fg);font-size:16px;margin-bottom:4px}
+.meter{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:50;background:var(--shade);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);color:#eef0f5}
+.lb .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;font-size:13px}
+.lb .top .meta{display:flex;gap:12px;align-items:baseline;min-width:0}
+.lb .top .meta span:first-child{font-family:var(--font-mono);color:#a9afbd;font-variant-numeric:tabular-nums}
+.lb .top .meta span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:0 56px 16px}
+@media (max-width:600px){.lb .stage{padding:0 8px 8px}}
+.lb .stage img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.lb button{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#eef0f5}
+.lb button:hover{border-color:#fff}
+.lb .nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;justify-content:center;padding:0;font-size:20px;border-radius:50%}
+.lb .prev{left:8px} .lb .next{right:8px}
+@media (max-width:600px){.lb .nav{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.unlock{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.unlock input{font:inherit;font-size:13px;padding:7px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:0;flex:1 1 180px;max-width:260px}
+.unlock .hint{font-size:12.5px;color:var(--muted);flex-basis:100%}
+.unlock .err{color:var(--danger);font-size:12.5px}
+.role{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <div class="titlebox">
+      <span class="eyebrow">Gallery</span>
+      <h1 id="gTitle">ベタ焼きギャラリー</h1>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="language">
+        <button type="button" id="langJa">日本語</button>
+        <button type="button" id="langTh">ไทย</button>
+      </div>
+      <div class="seg" role="group" id="sizeSeg">
+        <button type="button" data-size="s" id="szS">小</button>
+        <button type="button" data-size="m" id="szM">中</button>
+        <button type="button" data-size="l" id="szL">大</button>
+      </div>
+      <div class="seg" role="group" id="fitSeg">
+        <button type="button" data-fit="contain" id="fitC">全体</button>
+        <button type="button" data-fit="cover" id="fitV">トリミング</button>
+      </div>
+      <button type="button" id="namesBtn">ファイル名</button>
+      <button type="button" id="editBtn">写真を追加する</button>
+    </div>
+  </header>
+
+  <form class="unlock" id="unlock" hidden>
+    <span class="hint" id="tUnlockHint">写真を追加するには、管理者から聞いたパスワードを入力してください。</span>
+    <input id="pw" type="password" autocomplete="current-password" aria-label="password">
+    <button type="submit" class="primary" id="pwOk">OK</button>
+    <button type="button" id="pwCancel">キャンセル</button>
+    <span class="err" id="pwErr"></span>
+  </form>
+
+  <nav class="rail" id="rail" aria-label="albums"></nav>
+
+  <section id="editorTools" hidden>
+    <div class="drop" id="drop">
+      <div class="row">
+        <label class="btn primary"><span id="tAddPhotos">写真を追加</span><input id="pickFiles" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif" multiple></label>
+        <label class="btn"><span id="tAddFolder">フォルダから新しいアルバム</span><input id="pickDir" type="file" webkitdirectory directory multiple></label>
+        <button type="button" id="newAlbum">アルバムを追加</button>
+      </div>
+      <span id="tDrop">ここに写真やフォルダをドラッグしてもOK</span>
+      <span class="role" id="roleLine"></span>
+    </div>
+    <div class="progress" id="progress" hidden><i id="bar"></i></div>
+    <p class="status" id="status"></p>
+  </section>
+
+  <section id="albumView"></section>
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true">
+  <div class="top">
+    <div class="meta"><span id="lbCount"></span><span id="lbName"></span></div>
+    <button type="button" id="lbClose">✕</button>
+  </div>
+  <div class="stage" id="stage">
+    <button type="button" class="nav prev" id="lbPrev" aria-label="prev">‹</button>
+    <img id="lbImg" alt="">
+    <button type="button" class="nav next" id="lbNext" aria-label="next">›</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const T = {
+    ja: {
+      defTitle:'ベタ焼きギャラリー', addPhotos:'写真を追加', addFolder:'フォルダから新しいアルバム', newAlbum:'アルバムを追加',
+      drop:'ここに写真やフォルダをドラッグしてもOK', s:'小', m:'中', l:'大', contain:'全体', cover:'トリミング', names:'ファイル名',
+      loading:'読み込み中…', count:n=>`${n} 枚`, emptyViewer:'まだ写真がありません', emptyViewerSub:'写真が追加されると、ここに一覧で表示されます。',
+      emptyEditor:'最初のアルバムを作りましょう', emptyEditorSub:'上のボタンからフォルダを選ぶと、フォルダ名のアルバムができて写真が並びます。',
+      emptyAlbum:'このアルバムにはまだ写真がありません', newAlbumName:'新しいアルバム', del:'削除', delSure:'削除する？',
+      hide:'非表示', show:'表示する', hiddenBadge:'非表示中', hiddenN:n=>`非表示 ${n} 枚`,
+      delAlbum:'アルバムを削除', delAlbumQ:n=>`このアルバムと写真 ${n} 枚を削除します。元に戻せません。`, yes:'削除する', cancel:'キャンセル',
+      uploading:(a,b)=>`アップロード中… ${a} / ${b}`, uploaded:n=>`${n} 枚を追加しました`, failed:n=>`（${n} 枚は追加できませんでした）`,
+      deleting:'削除中…', noImg:'画像ファイルが見つかりませんでした。',
+      noDb:'ギャラリーを読み込めませんでした。時間をおいて開き直してください。', err:'うまくいきませんでした。もう一度お試しください。',
+      editTitle:'ギャラリー名', editAlbum:'アルバム名', close:'閉じる',
+      edit:'写真を追加する', endEdit:'編集を終わる', unlockHint:'写真を追加するには、管理者から聞いたパスワードを入力してください。',
+      wrongPw:'パスワードが違います。', roleAdmin:'管理者として編集中：すべての写真とアルバムを変更できます。',
+      roleUploader:'写真を追加できます。削除や非表示にできるのは、自分が追加した物だけです。', forbidden:'この操作をする権限がありません。'
+    },
+    th: {
+      defTitle:'ベタ焼きギャラリー', addPhotos:'เพิ่มรูปภาพ', addFolder:'สร้างอัลบั้มจากโฟลเดอร์', newAlbum:'เพิ่มอัลบั้ม',
+      drop:'หรือลากรูปภาพ/โฟลเดอร์มาวางที่นี่', s:'เล็ก', m:'กลาง', l:'ใหญ่', contain:'ทั้งภาพ', cover:'ครอบตัด', names:'ชื่อไฟล์',
+      loading:'กำลังโหลด…', count:n=>`${n} รูป`, emptyViewer:'ยังไม่มีรูปภาพ', emptyViewerSub:'เมื่อมีการเพิ่มรูปภาพ จะแสดงเป็นรายการที่นี่',
+      emptyEditor:'มาสร้างอัลบั้มแรกกันเถอะ', emptyEditorSub:'เลือกโฟลเดอร์จากปุ่มด้านบน ระบบจะสร้างอัลบั้มตามชื่อโฟลเดอร์และเรียงรูปให้',
+      emptyAlbum:'อัลบั้มนี้ยังไม่มีรูปภาพ', newAlbumName:'อัลบั้มใหม่', del:'ลบ', delSure:'ลบใช่ไหม?',
+      hide:'ซ่อน', show:'แสดง', hiddenBadge:'ซ่อนอยู่', hiddenN:n=>`ซ่อน ${n} รูป`,
+      delAlbum:'ลบอัลบั้ม', delAlbumQ:n=>`จะลบอัลบั้มนี้และรูปภาพ ${n} รูป กู้คืนไม่ได้`, yes:'ลบ', cancel:'ยกเลิก',
+      uploading:(a,b)=>`กำลังอัปโหลด… ${a} / ${b}`, uploaded:n=>`เพิ่มแล้ว ${n} รูป`, failed:n=>` (เพิ่มไม่ได้ ${n} รูป)`,
+      deleting:'กำลังลบ…', noImg:'ไม่พบไฟล์รูปภาพ',
+      noDb:'โหลดแกลเลอรีไม่ได้ กรุณาลองเปิดใหม่ภายหลัง', err:'ไม่สำเร็จ กรุณาลองอีกครั้ง',
+      editTitle:'ชื่อแกลเลอรี', editAlbum:'ชื่ออัลบั้ม', close:'ปิด',
+      edit:'เพิ่มรูปภาพ', endEdit:'เลิกแก้ไข', unlockHint:'กรุณาใส่รหัสผ่านที่ได้รับจากผู้ดูแล เพื่อเพิ่มรูปภาพ',
+      wrongPw:'รหัสผ่านไม่ถูกต้อง', roleAdmin:'กำลังแก้ไขในฐานะผู้ดูแล: แก้ไขรูปและอัลบั้มได้ทั้งหมด',
+      roleUploader:'เพิ่มรูปภาพได้ ลบหรือซ่อนได้เฉพาะรูปที่ตัวเองเพิ่ม', forbidden:'ไม่มีสิทธิ์ทำรายการนี้'
+    }
+  };
+  const store = {
+    get(k, d){ try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+    set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
+  };
+  let owner = store.get('pg.owner', null);
+  if (!owner){ owner = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); store.set('pg.owner', owner); }
+  const S = {
+    lang: store.get('pg.lang', (navigator.language||'').startsWith('th') ? 'th' : 'ja'),
+    size: store.get('pg.size', 'm'), fit: store.get('pg.fit', 'contain'), names: store.get('pg.names', 'on'),
+    key: store.get('pg.key', ''), role: 'viewer', ready: false, failed: false,
+    title: null, albums: [], photos: [], current: null, confirmAlbum: false, busy: false, armed: null
+  };
+  const t = () => T[S.lang];
+  const isEditor = () => S.role !== 'viewer';
+  const isAdmin = () => S.role === 'admin';
+
+  // ---------- API ----------
+  async function call(method, path, data){
+    const headers = {'x-owner': owner};
+    if (S.key) headers['x-key'] = S.key;
+    let body;
+    if (data instanceof FormData) body = data;
+    else if (data !== undefined){ headers['content-type'] = 'application/json'; body = JSON.stringify(data); }
+    const res = await fetch(path, {method, headers, body});
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok){ const e = new Error(out.error || 'http_' + res.status); e.code = out.error; e.status = res.status; throw e; }
+    return out;
+  }
+  async function load(){
+    try {
+      const d = await call('GET', '/api/data');
+      S.title = d.title; S.role = d.role; S.albums = d.albums; S.photos = d.photos; S.ready = true; S.failed = false;
+      if (S.key && S.role === 'viewer'){ S.key = ''; store.set('pg.key', null); }
+    } catch { if (!S.ready) S.failed = true; }
+    ensureCurrent(); renderAll();
+  }
+
+  // ---------- helpers ----------
+  const byName = (a, b) => a.name.localeCompare(b.name, 'ja', {numeric: true});
+  const big = p => '/img/' + p.id + '.jpg', small = p => '/th/' + p.id + '.jpg';
+  function status(msg, err){ const s = $('status'); s.textContent = msg || ''; s.classList.toggle('err', !!err); }
+  const errText = e => (e && e.status === 403) ? t().forbidden : t().err;
+  function el(tag, props = {}, ...kids){
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)){
+      if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (k in n && k !== 'list') n[k] = v; else n.setAttribute(k, v);
+    }
+    for (const c of kids) if (c != null) n.append(c);
+    return n;
+  }
+
+  // ---------- render ----------
+  function applyChrome(){
+    const L = t();
+    document.documentElement.lang = S.lang;
+    $('langJa').setAttribute('aria-pressed', S.lang === 'ja'); $('langTh').setAttribute('aria-pressed', S.lang === 'th');
+    $('szS').textContent = L.s; $('szM').textContent = L.m; $('szL').textContent = L.l;
+    $('fitC').textContent = L.contain; $('fitV').textContent = L.cover; $('namesBtn').textContent = L.names;
+    for (const b of $('sizeSeg').children) b.setAttribute('aria-pressed', b.dataset.size === S.size);
+    for (const b of $('fitSeg').children) b.setAttribute('aria-pressed', b.dataset.fit === S.fit);
+    $('namesBtn').setAttribute('aria-pressed', S.names === 'on');
+    $('tAddPhotos').textContent = L.addPhotos; $('tAddFolder').textContent = L.addFolder;
+    $('newAlbum').textContent = L.newAlbum; $('tDrop').textContent = L.drop; $('lbClose').setAttribute('aria-label', L.close);
+    $('tUnlockHint').textContent = L.unlockHint; $('pwCancel').textContent = L.cancel;
+    // "add photos" button: shown to viewers (to unlock) and to people who unlocked with a password (to lock again)
+    $('editBtn').hidden = !(S.role !== 'admin' || S.key);
+    $('editBtn').textContent = S.key ? L.endEdit : L.edit;
+    $('editorTools').hidden = !isEditor();
+    $('roleLine').textContent = isAdmin() ? L.roleAdmin : L.roleUploader;
+  }
+
+  function renderTitle(){
+    const cur = $('gTitle');
+    const title = S.title || t().defTitle;
+    document.title = title;
+    if (isAdmin()){
+      if (cur.tagName === 'INPUT'){ if (document.activeElement !== cur) cur.value = title; return; }
+      const inp = el('input', {id:'gTitle', class:'h1in', type:'text', value:title, 'aria-label':t().editTitle, maxLength:80});
+      inp.addEventListener('change', async () => { try { await call('PATCH', '/api/site', {title: inp.value.trim()}); load(); } catch (e) { status(errText(e), true); } });
+      cur.replaceWith(inp);
+    } else if (cur.tagName !== 'H1') cur.replaceWith(el('h1', {id:'gTitle', textContent:title}));
+    else cur.textContent = title;
+  }
+
+  const albumPhotos = id => S.photos.filter(p => p.album === id).sort(byName);
+  const shownCount = id => S.photos.filter(p => p.album === id && !p.hidden).length;
+
+  function renderRail(){
+    const rail = $('rail'); rail.textContent = '';
+    for (const a of S.albums){
+      rail.append(el('button', {type:'button', class:'chip', 'aria-current': String(a.id === S.current), onclick: () => select(a.id)},
+        el('span', {textContent: a.title || t().newAlbumName}), el('span', {class:'n', textContent: shownCount(a.id)})));
+    }
+    rail.hidden = S.albums.length < 2 && !isEditor();
+  }
+
+  function renderView(){
+    const v = $('albumView'); v.textContent = '';
+    const L = t();
+    if (S.failed){ v.append(el('div', {class:'empty'}, el('b', {textContent: L.noDb}))); return; }
+    if (!S.ready){ v.append(el('div', {class:'empty', textContent: L.loading})); return; }
+    const album = S.albums.find(a => a.id === S.current);
+    if (!album){
+      v.append(el('div', {class:'empty'}, el('b', {textContent: isEditor() ? L.emptyEditor : L.emptyViewer}),
+        el('span', {textContent: isEditor() ? L.emptyEditorSub : L.emptyViewerSub})));
+      return;
+    }
+    const list = albumPhotos(album.id);
+    const left = el('div', {class:'left'});
+    if (album.mine){
+      const inp = el('input', {class:'atin', type:'text', value: album.title || L.newAlbumName, 'aria-label': L.editAlbum, maxLength:80, id:'albumTitle'});
+      inp.addEventListener('change', async () => { try { await call('PATCH', '/api/albums/' + album.id, {title: inp.value.trim()}); load(); } catch (e) { status(errText(e), true); } });
+      left.append(inp);
+    } else left.append(el('h2', {class:'albumtitle', textContent: album.title || L.newAlbumName}));
+    const hidN = list.filter(p => p.hidden).length;
+    left.append(el('span', {class:'count', textContent: L.count(list.length - hidN) + (hidN ? ' · ' + L.hiddenN(hidN) : '')}));
+    const bar = el('div', {class:'albumbar'}, left);
+    if (album.mine) bar.append(el('button', {type:'button', class:'danger', textContent: L.delAlbum, onclick: () => { S.confirmAlbum = true; renderView(); }}));
+    v.append(bar);
+    if (album.mine && S.confirmAlbum){
+      v.append(el('div', {class:'confirm', style:'margin-top:10px'}, el('span', {textContent: L.delAlbumQ(list.length)}),
+        el('button', {type:'button', class:'dangerfill', textContent: L.yes, onclick: () => deleteAlbum(album.id)}),
+        el('button', {type:'button', textContent: L.cancel, onclick: () => { S.confirmAlbum = false; renderView(); }})));
+    }
+    if (!list.length){ v.append(el('div', {class:'empty', textContent: L.emptyAlbum})); return; }
+    const grid = el('div', {class:'grid', style:'margin-top:14px'});
+    grid.dataset.size = S.size; grid.dataset.fit = S.fit; grid.dataset.names = S.names;
+    list.forEach((p, i) => {
+      const img = el('img', {loading:'lazy', decoding:'async', alt: p.name, src: small(p)});
+      img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, {once:true});
+      const cell = el('figure', {class:'ph' + (p.hidden ? ' hid' : ''), style:'margin:0'},
+        el('button', {type:'button', class:'frame', 'aria-label': p.name, onclick: () => openLb(i)}, img),
+        el('figcaption', {class:'name', textContent: p.name}));
+      if (p.hidden) cell.append(el('span', {class:'badge', textContent: L.hiddenBadge}));
+      if (p.mine){
+        const armed = S.armed === p.id;
+        cell.append(el('div', {class:'acts'},
+          el('button', {type:'button', textContent: p.hidden ? L.show : L.hide, onclick: e => { e.stopPropagation(); setHidden(p, !p.hidden); }}),
+          el('button', {type:'button', class:'del' + (armed ? ' armed' : ''), textContent: armed ? L.delSure : L.del,
+            onclick: e => { e.stopPropagation(); if (S.armed === p.id) deletePhoto(p); else { S.armed = p.id; renderView(); } }})));
+      }
+      grid.append(cell);
+    });
+    v.append(grid);
+  }
+
+  function renderAll(){ applyChrome(); renderTitle(); renderRail(); renderView(); }
+
+  function select(id){
+    S.current = id; S.confirmAlbum = false; S.armed = null;
+    try { history.replaceState(null, '', '#' + id); } catch {}
+    renderRail(); renderView();
+  }
+  function ensureCurrent(){
+    if (S.current && S.albums.some(a => a.id === S.current)) return;
+    const h = (location.hash || '').slice(1);
+    S.current = S.albums.some(a => a.id === h) ? h : (S.albums[0] && S.albums[0].id) || null;
+  }
+
+  // ---------- view controls ----------
+  $('langJa').onclick = () => { S.lang = 'ja'; store.set('pg.lang', 'ja'); renderAll(); };
+  $('langTh').onclick = () => { S.lang = 'th'; store.set('pg.lang', 'th'); renderAll(); };
+  $('sizeSeg').onclick = e => { const s = e.target.dataset.size; if (!s) return; S.size = s; store.set('pg.size', s); applyChrome(); renderView(); };
+  $('fitSeg').onclick = e => { const f = e.target.dataset.fit; if (!f) return; S.fit = f; store.set('pg.fit', f); applyChrome(); renderView(); };
+  $('namesBtn').onclick = () => { S.names = S.names === 'on' ? 'off' : 'on'; store.set('pg.names', S.names); applyChrome(); renderView(); };
+  document.addEventListener('click', e => { if (S.armed && !e.target.closest('.del')){ S.armed = null; renderView(); } });
+
+  // ---------- password ----------
+  $('editBtn').onclick = () => {
+    if (S.key){ S.key = ''; store.set('pg.key', null); status(''); load(); return; }
+    $('unlock').hidden = false; $('pwErr').textContent = ''; $('pw').focus();
+  };
+  $('pwCancel').onclick = () => { $('unlock').hidden = true; $('pw').value = ''; };
+  $('unlock').addEventListener('submit', async e => {
+    e.preventDefault();
+    const key = $('pw').value.trim(); if (!key) return;
+    const prev = S.key; S.key = key;
+    try { await call('POST', '/api/login'); store.set('pg.key', key); $('unlock').hidden = true; $('pw').value = ''; load(); }
+    catch (err) { S.key = prev; $('pwErr').textContent = err.status === 401 ? t().wrongPw : t().err; }
+  });
+
+  // ---------- lightbox ----------
+  let lbList = [], lbIdx = 0, lastFocus = null;
+  function openLb(i){
+    lbList = albumPhotos(S.current); lbIdx = i; lastFocus = document.activeElement;
+    $('lb').hidden = false; document.body.style.overflow = 'hidden'; showLb(); $('lbClose').focus();
+  }
+  function showLb(){
+    const p = lbList[lbIdx]; if (!p) return;
+    const img = $('lbImg'); img.src = small(p); img.alt = p.name;
+    const full = new Image(); full.onload = () => { if (lbList[lbIdx] === p) img.src = full.src; }; full.src = big(p);
+    $('lbCount').textContent = `${lbIdx + 1} / ${lbList.length}`; $('lbName').textContent = p.name;
+    [lbIdx - 1, lbIdx + 1].forEach(j => { const q = lbList[j]; if (q) new Image().src = big(q); });
+  }
+  function closeLb(){ $('lb').hidden = true; document.body.style.overflow = ''; $('lbImg').removeAttribute('src'); lastFocus && lastFocus.focus && lastFocus.focus(); }
+  const step = d => { if (!lbList.length) return; lbIdx = (lbIdx + d + lbList.length) % lbList.length; showLb(); };
+  $('lbClose').onclick = closeLb; $('lbPrev').onclick = () => step(-1); $('lbNext').onclick = () => step(1);
+  $('stage').addEventListener('click', e => { if (e.target.id === 'stage') closeLb(); });
+  document.addEventListener('keydown', e => {
+    if ($('lb').hidden) return;
+    if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
+  });
+  let sx = null;
+  $('stage').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
+  $('stage').addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); sx = null; });
+
+  // ---------- editing ----------
+  async function createAlbum(title){
+    const r = await call('POST', '/api/albums', {title: title || t().newAlbumName});
+    S.current = r.id; try { history.replaceState(null, '', '#' + r.id); } catch {}
+    return r.id;
+  }
+  $('newAlbum').onclick = async () => {
+    try { await createAlbum(t().newAlbumName); await load(); const i = $('albumTitle'); if (i){ i.focus(); i.select(); } }
+    catch (e) { status(errText(e), true); }
+  };
+  async function setHidden(p, h){ try { await call('PATCH', '/api/photos/' + p.id, {hidden: h}); load(); } catch (e) { status(errText(e), true); } }
+  async function deletePhoto(p){ S.armed = null; try { await call('DELETE', '/api/photos/' + p.id); load(); } catch (e) { status(errText(e), true); } }
+  async function deleteAlbum(id){
+    if (S.busy) return; S.busy = true; S.confirmAlbum = false; status(t().deleting);
+    try { await call('DELETE', '/api/albums/' + id); S.current = null; status(''); } catch (e) { status(errText(e), true); }
+    S.busy = false; load();
+  }
+
+  const isImg = f => (/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name) || /^image\/(jpeg|png|webp|gif|bmp|avif)$/.test(f.type)) && !f.name.startsWith('._');
+  function encode(bmp, max, q){
+    const sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * sc)); c.height = Math.max(1, Math.round(bmp.height * sc));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/jpeg', q));
+  }
+  async function upload(files, albumTitle){
+    if (S.busy) return;
+    const imgs = files.filter(isImg);
+    if (!imgs.length){ status(t().noImg, true); return; }
+    S.busy = true; status(t().uploading(0, imgs.length)); $('progress').hidden = false; $('bar').style.width = '0';
+    let ok = 0, bad = 0, stop = false;
+    try {
+      const album = albumTitle != null || !S.current ? await createAlbum(albumTitle || t().newAlbumName) : S.current;
+      for (let i = 0; i < imgs.length && !stop; i++){
+        const f = imgs[i];
+        try {
+          const bmp = await createImageBitmap(f);
+          const b1 = await encode(bmp, 2400, .86), b2 = await encode(bmp, 640, .8);
+          const fd = new FormData();
+          fd.append('album', album); fd.append('name', f.name); fd.append('w', bmp.width); fd.append('h', bmp.height);
+          fd.append('big', b1, 'big.jpg'); fd.append('thumb', b2, 'thumb.jpg');
+          bmp.close && bmp.close();
+          await call('POST', '/api/photos', fd);
+          ok++;
+        } catch (e) { bad++; if (e && e.status === 403) stop = true; }
+        $('bar').style.width = ((i + 1) / imgs.length * 100) + '%';
+        if (!stop) status(t().uploading(i + 1, imgs.length));
+        if ((i + 1) % 5 === 0) load();
+      }
+      status(stop ? t().forbidden : t().uploaded(ok) + (bad ? t().failed(bad) : ''), stop || !ok);
+    } catch (e) { status(errText(e), true); }
+    S.busy = false; setTimeout(() => { $('progress').hidden = true; }, 600); load();
+  }
+  const folderOf = files => { const p = files[0] && files[0].webkitRelativePath; return p ? p.split('/')[0] : null; };
+  $('pickFiles').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; upload(f, null); });
+  $('pickDir').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; upload(f, folderOf(f) || t().newAlbumName); });
+
+  ['dragenter','dragover'].forEach(ev => document.addEventListener(ev, e => { if (!isEditor()) return; e.preventDefault(); document.body.classList.add('dragging'); }));
+  ['dragleave','drop'].forEach(ev => document.addEventListener(ev, e => { if (!isEditor()) return; e.preventDefault(); if (ev === 'drop' || !e.relatedTarget) document.body.classList.remove('dragging'); }));
+  document.addEventListener('drop', async e => {
+    if (!isEditor()) return;
+    const entries = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    if (!entries.length){ upload([...e.dataTransfer.files], null); return; }
+    const walk = (ent, out) => new Promise(res => {
+      if (ent.isFile) ent.file(f => { out.push(f); res(); }, () => res());
+      else if (ent.isDirectory){
+        const rd = ent.createReader(), all = [];
+        const next = () => rd.readEntries(async batch => {
+          if (!batch.length){ for (const c of all) await walk(c, out); res(); } else { all.push(...batch); next(); }
+        }, () => res());
+        next();
+      } else res();
+    });
+    const dirs = entries.filter(x => x.isDirectory), loose = entries.filter(x => x.isFile);
+    for (const d of dirs){ const out = []; await walk(d, out); await upload(out, d.name); }
+    if (loose.length){ const out = []; for (const x of loose) await walk(x, out); await upload(out, null); }
+  });
+
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (S.albums.some(a => a.id === h)) select(h); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.busy) load(); });
+  setInterval(() => { const ae = document.activeElement; if (!document.hidden && !S.busy && !(ae && ae.tagName === 'INPUT')) load(); }, 60000);
+
+  renderAll();
+  load();
+})();
+</script>
+</body>
+</html>

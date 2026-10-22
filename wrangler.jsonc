@@ -1,0 +1,16 @@
+{
+  // ベタ焼きギャラリー — Cloudflare Workers 設定
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "photo-gallery",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/img/*", "/th/*"]
+  },
+  // ID を書かなくても、最初のデプロイ時に自動で作成・接続されます
+  "d1_databases": [{ "binding": "DB", "database_name": "photo-gallery-db" }],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "photo-gallery-photos" }],
+  "observability": { "enabled": true }
+}
