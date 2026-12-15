@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ja">
 <head>
@@ -11,7 +12,7 @@ html,body{margin:0}
 [hidden]{display:none!important}
 img{max-width:100%}
 
-/* Layout: slim header + album chip rail, then an edge-to-edge contact-sheet grid; photos carry the colour, chrome stays cool and quiet */
+/* Layout: slim header, album list sidebar (collapsible on phones), then an edge-to-edge contact-sheet grid; photos carry the colour, chrome stays cool and quiet */
 :root{
   --bg:#f2f3f5; --panel:#ffffff; --cell:#e4e6eb; --fg:#191c23; --muted:#5f6573; --line:#d6d9e0;
   --accent:#2f42a8; --accent-soft:#e2e6f8; --danger:#b3261e; --danger-soft:#fbe4e2;
@@ -50,11 +51,35 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
 .danger{color:var(--danger)} .danger:hover{border-color:var(--danger)}
 .dangerfill{background:var(--danger);border-color:var(--danger);color:var(--panel);font-weight:700}
 
-.rail{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
-.chip{flex:none;border-radius:999px;padding:6px 14px;font-size:13px}
-.chip .n{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.chip[aria-current="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-.chip[aria-current="true"] .n{color:var(--bg);opacity:.7}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start}
+.layout.single{grid-template-columns:minmax(0,1fr)}
+.main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.albums{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));min-width:0}
+.albpanel{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:calc(100vh - 40px);overflow:hidden}
+.albhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px}
+.albhead b{font-size:14px}
+.albhead .n{font-family:var(--font-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.albhead select{font:inherit;font-size:12px;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.albsearch{font:inherit;font-size:13px;padding:7px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;min-width:0}
+.alblist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;overflow-y:auto;min-height:0}
+.albrow{width:100%;border:0;background:transparent;border-radius:8px;padding:6px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;white-space:normal}
+.albrow:hover{background:var(--bg)}
+.albrow[aria-current="true"]{background:var(--accent-soft)}
+.albrow[aria-current="true"] .nm{color:var(--accent);font-weight:700}
+.albrow .cov{width:44px;height:44px;border-radius:6px;background:var(--cell);object-fit:cover;display:block}
+.albrow .nm{font-size:13.5px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.albrow .ct{font-family:var(--font-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.albnone{font-size:12.5px;color:var(--muted);padding:8px 6px}
+.albtoggle{display:none;width:100%;justify-content:space-between;padding:10px 14px;font-size:14px}
+.albtoggle .cur{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;text-align:left}
+.albtoggle .lbl{color:var(--muted);font-size:12px}
+@media (max-width:860px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:16px}
+  .albums{position:static}
+  .albtoggle{display:flex}
+  .albums:not(.open) .albpanel{display:none}
+  .albums.open .albpanel{margin-top:8px;max-height:60vh}
+}
 
 .albumbar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
 .albumbar .left{display:flex;align-items:baseline;gap:12px;min-width:0;flex:1 1 260px}
@@ -150,8 +175,24 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
     <span class="err" id="pwErr"></span>
   </form>
 
-  <nav class="rail" id="rail" aria-label="albums"></nav>
-
+  <div class="layout" id="layout">
+  <aside class="albums" id="albums" aria-label="albums">
+    <button type="button" class="albtoggle" id="albToggle" aria-expanded="false" aria-controls="albPanel">
+      <span class="lbl" id="tAlbumWord">アルバム</span><span class="cur" id="albCurrent"></span><span aria-hidden="true">▾</span>
+    </button>
+    <div class="albpanel" id="albPanel">
+      <div class="albhead">
+        <span><b id="tAlbums">アルバム一覧</b> <span class="n" id="albTotal"></span></span>
+        <select id="albSort" aria-label="sort">
+          <option value="new" id="tSortNew">新しい順</option>
+          <option value="name" id="tSortName">名前順</option>
+        </select>
+      </div>
+      <input class="albsearch" id="albSearch" type="search" autocomplete="off" hidden>
+      <ul class="alblist" id="albList"></ul>
+    </div>
+  </aside>
+  <div class="main">
   <section id="editorTools" hidden>
     <div class="drop" id="drop">
       <div class="row">
@@ -167,6 +208,8 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
   </section>
 
   <section id="albumView"></section>
+  </div>
+  </div>
 </div>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true">
@@ -186,6 +229,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
   const $ = id => document.getElementById(id);
   const T = {
     ja: {
+      albums:'アルバム一覧', albumWord:'アルバム', sortNew:'新しい順', sortName:'名前順', findAlbum:'アルバムを探す', noMatch:'見つかりません',
       defTitle:'ベタ焼きギャラリー', addPhotos:'写真を追加', addFolder:'フォルダから新しいアルバム', newAlbum:'アルバムを追加',
       drop:'ここに写真やフォルダをドラッグしてもOK', s:'小', m:'中', l:'大', contain:'全体', cover:'トリミング', names:'ファイル名',
       loading:'読み込み中…', count:n=>`${n} 枚`, emptyViewer:'まだ写真がありません', emptyViewerSub:'写真が追加されると、ここに一覧で表示されます。',
@@ -202,6 +246,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
       roleUploader:'写真を追加できます。削除や非表示にできるのは、自分が追加した物だけです。', forbidden:'この操作をする権限がありません。'
     },
     th: {
+      albums:'รายการอัลบั้ม', albumWord:'อัลบั้ม', sortNew:'ใหม่ล่าสุด', sortName:'ตามชื่อ', findAlbum:'ค้นหาอัลบั้ม', noMatch:'ไม่พบ',
       defTitle:'ベタ焼きギャラリー', addPhotos:'เพิ่มรูปภาพ', addFolder:'สร้างอัลบั้มจากโฟลเดอร์', newAlbum:'เพิ่มอัลบั้ม',
       drop:'หรือลากรูปภาพ/โฟลเดอร์มาวางที่นี่', s:'เล็ก', m:'กลาง', l:'ใหญ่', contain:'ทั้งภาพ', cover:'ครอบตัด', names:'ชื่อไฟล์',
       loading:'กำลังโหลด…', count:n=>`${n} รูป`, emptyViewer:'ยังไม่มีรูปภาพ', emptyViewerSub:'เมื่อมีการเพิ่มรูปภาพ จะแสดงเป็นรายการที่นี่',
@@ -227,7 +272,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
   const S = {
     lang: store.get('pg.lang', (navigator.language||'').startsWith('th') ? 'th' : 'ja'),
     size: store.get('pg.size', 'm'), fit: store.get('pg.fit', 'contain'), names: store.get('pg.names', 'on'),
-    key: store.get('pg.key', ''), role: 'viewer', ready: false, failed: false,
+    key: store.get('pg.key', ''), albQ: '', albSort: store.get('pg.albSort', 'new'), role: 'viewer', ready: false, failed: false,
     title: null, albums: [], photos: [], current: null, confirmAlbum: false, busy: false, armed: null
   };
   const t = () => T[S.lang];
@@ -282,6 +327,8 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
     $('namesBtn').setAttribute('aria-pressed', S.names === 'on');
     $('tAddPhotos').textContent = L.addPhotos; $('tAddFolder').textContent = L.addFolder;
     $('newAlbum').textContent = L.newAlbum; $('tDrop').textContent = L.drop; $('lbClose').setAttribute('aria-label', L.close);
+    $('tAlbums').textContent = L.albums; $('tAlbumWord').textContent = L.albumWord; $('tSortNew').textContent = L.sortNew; $('tSortName').textContent = L.sortName;
+    $('albSearch').placeholder = L.findAlbum; $('albSort').value = S.albSort;
     $('tUnlockHint').textContent = L.unlockHint; $('pwCancel').textContent = L.cancel;
     // "add photos" button: shown to viewers (to unlock) and to people who unlocked with a password (to lock again)
     $('editBtn').hidden = !(S.role !== 'admin' || S.key);
@@ -306,14 +353,42 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
   const albumPhotos = id => S.photos.filter(p => p.album === id).sort(byName);
   const shownCount = id => S.photos.filter(p => p.album === id && !p.hidden).length;
 
-  function renderRail(){
-    const rail = $('rail'); rail.textContent = '';
-    for (const a of S.albums){
-      rail.append(el('button', {type:'button', class:'chip', 'aria-current': String(a.id === S.current), onclick: () => select(a.id)},
-        el('span', {textContent: a.title || t().newAlbumName}), el('span', {class:'n', textContent: shownCount(a.id)})));
-    }
-    rail.hidden = S.albums.length < 2 && !isEditor();
+  function coverOf(id){ const ps = S.photos.filter(p => p.album === id && !p.hidden).sort(byName); return ps[0] || null; }
+  function sortedAlbums(){
+    const list = S.albums.slice();
+    if (S.albSort === 'name') list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ja', {numeric: true}));
+    return list;
   }
+  function renderRail(){
+    const L = t(), ul = $('albList'); ul.textContent = '';
+    const show = S.ready && !S.failed && (S.albums.length > 1 || isEditor());
+    $('albums').hidden = !show; $('layout').classList.toggle('single', !show);
+    if (!show) return;
+    $('albTotal').textContent = S.albums.length;
+    $('albSearch').hidden = S.albums.length < 8;
+    const q = S.albQ.trim().toLowerCase();
+    const list = sortedAlbums().filter(a => !q || (a.title || L.newAlbumName).toLowerCase().includes(q));
+    for (const a of list){
+      const c = coverOf(a.id), cur = a.id === S.current;
+      const cov = c ? el('img', {class:'cov', src: small(c), alt:'', loading:'lazy', decoding:'async'}) : el('span', {class:'cov'});
+      ul.append(el('li', {}, el('button', {type:'button', class:'albrow', 'aria-current': String(cur), onclick: () => { select(a.id); closeAlbums(); }},
+        cov, el('span', {class:'nm', textContent: a.title || L.newAlbumName}), el('span', {class:'ct', textContent: shownCount(a.id)}))));
+    }
+    if (!list.length) ul.append(el('li', {class:'albnone', textContent: L.noMatch}));
+    const curA = S.albums.find(a => a.id === S.current);
+    $('albCurrent').textContent = curA ? (curA.title || L.newAlbumName) : '';
+  }
+  function closeAlbums(){
+    if (!matchMedia('(max-width:860px)').matches) return;
+    $('albums').classList.remove('open'); $('albToggle').setAttribute('aria-expanded', 'false');
+    $('albumView').scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  }
+  $('albToggle').onclick = () => {
+    const open = !$('albums').classList.contains('open');
+    $('albums').classList.toggle('open', open); $('albToggle').setAttribute('aria-expanded', String(open));
+  };
+  $('albSearch').addEventListener('input', e => { S.albQ = e.target.value; renderRail(); });
+  $('albSort').addEventListener('change', e => { S.albSort = e.target.value; store.set('pg.albSort', S.albSort); renderRail(); });
 
   function renderView(){
     const v = $('albumView'); v.textContent = '';
