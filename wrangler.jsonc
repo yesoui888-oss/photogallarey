@@ -1,7 +1,7 @@
 {
   // ベタ焼きギャラリー — Cloudflare Workers 設定
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "photo-gallery",
+  "name": "photogallery",
   "main": "src/index.js",
   "compatibility_date": "2026-09-01",
   "assets": {
